@@ -44,6 +44,12 @@ export function App() {
     return () => window.removeEventListener('pagehide', session.leave)
   }, [session])
 
+  const phase = view?.room?.phase
+  const round = view?.room?.round
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [phase, round])
+
   function enter(mode: Mode, info: RoomInfo) {
     setDraft({ ...draft, ...info, mode: mode === 'create' ? null : mode })
     setSession((mode === 'create' ? hostRoom : joinRoom)(info, openTrystero))

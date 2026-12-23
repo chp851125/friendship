@@ -77,3 +77,29 @@ test('一輪完整流程，答案揭曉前不外流', async () => {
   host.act({ type: 'next' })
   expect(guest.getView().room!.phase).toBe('results')
 })
+
+test('作答中有人離線就不再等他', async () => {
+  const net = createFakeNet()
+  const host = hostRoom(info('房主'), net)
+  const [a, b] = ['甲', '乙'].map((n) => joinRoom(info(n), net))
+  await tick()
+  host.act({ type: 'start', questions: ['一'] })
+  host.submit(1, '紅茶')
+  a.submit(1, '紅茶')
+  b.leave()
+  expect(a.getView().room).toMatchObject({ phase: 'reveal', players: [{ name: '房主' }, { name: '甲' }] })
+})
+
+test('舊快照晚到時忽略', async () => {
+  const handlers: ((data: unknown, from: string) => void)[] = []
+  const guest = joinRoom(info('客人'), () => ({
+    send: () => {},
+    onMessage: (h) => void handlers.push(h),
+    onPeerJoin: () => {},
+    onPeerLeave: () => {},
+    leave: () => {},
+  }))
+  handlers[0]({ t: 'state', seq: 5, you: 'g', room: { phase: 'reveal' } }, 'h')
+  handlers[0]({ t: 'state', seq: 4, you: 'g', room: { phase: 'answer' } }, 'h')
+  expect(guest.getView().room!.phase).toBe('reveal')
+})
