@@ -10,7 +10,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "predev": "node scripts/build-banks.mjs",
+    "prebuild": "node scripts/build-banks.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
