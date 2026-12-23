@@ -11,6 +11,7 @@ import {
   textLength,
 } from '../game/text'
 import { Field } from '../ui/Field'
+import { Title } from '../ui/Title'
 
 export type Mode = 'create' | 'join'
 
@@ -57,71 +58,70 @@ export function Home({ draft, onDraft, notice, onSubmit }: Props) {
   }
 
   return (
-    <main className="page">
-      <h1 className="title" aria-label="友誼的小船">
-        {[...'友誼的小船'].map((c) => (
-          <span key={c} aria-hidden="true">
-            {c}
-          </span>
-        ))}
-      </h1>
-      <p className="lead">同一題，各自寫下答案，看看你們有多合拍。</p>
-      {notice && (
-        <p className="card notice" role="alert">
-          {notice}
-        </p>
-      )}
-      {!mode ? (
-        <div className="card">
-          <button className="btn yellow" onClick={() => choose('create')}>
-            建立房間
-          </button>
-          <button className="btn teal" onClick={() => choose('join')}>
-            加入房間
-          </button>
-          <p className="hint">2～6 人一起玩，每個人用自己的手機或電腦。</p>
-        </div>
-      ) : (
-        <form className="card form" onSubmit={submit} noValidate>
-          <h2>{mode === 'create' ? '建立房間' : '加入房間'}</h2>
-          {mode === 'join' && (
-            <Field
-              label="房號"
-              className="code"
-              autoCapitalize="characters"
-              value={draft.roomId}
-              onChange={(e) => onDraft({ ...draft, roomId: e.target.value })}
-              onBlur={() => onDraft({ ...draft, roomId: cleanRoomId(draft.roomId) })}
-            />
-          )}
-          <Field
-            label="密碼"
-            hint={mode === 'create' ? `自己訂，${PASSWORD_MIN}～${PASSWORD_MAX} 個字元` : '請向房主詢問'}
-            autoCapitalize="none"
-            value={draft.password}
-            onChange={(e) => onDraft({ ...draft, password: e.target.value })}
-          />
-          <Field
-            label="暱稱"
-            hint={`最多 ${NAME_MAX} 個字`}
-            value={draft.name}
-            onChange={(e) => onDraft({ ...draft, name: e.target.value })}
-          />
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
-          <div className="row fill">
-            <button type="button" className="btn" onClick={() => choose(null)}>
-              返回
+    <main className="page home">
+      <div className="hero">
+        <Title />
+        <p className="lead">同一題，各自寫下答案，看看你們有多合拍。</p>
+      </div>
+      <div className="panel">
+        {notice && (
+          <p className="card notice" role="alert">
+            {notice}
+          </p>
+        )}
+        {!mode ? (
+          <div className="card">
+            <h2>準備上船</h2>
+            <button className="btn yellow big" onClick={() => choose('create')}>
+              建立房間
             </button>
-            <button type="submit" className={`btn ${mode === 'create' ? 'yellow' : 'teal'}`}>
-              {mode === 'create' ? '建立房間' : '加入房間'}
+            <button className="btn teal big" onClick={() => choose('join')}>
+              加入房間
             </button>
+            <p className="hint">2～6 人一起玩，每個人用自己的手機或電腦。</p>
           </div>
-        </form>
-      )}
+        ) : (
+          <form className="card form" onSubmit={submit} noValidate>
+            <h2>{mode === 'create' ? '建立房間' : '加入房間'}</h2>
+            {mode === 'join' && (
+              <Field
+                label="房號"
+                className="code"
+                autoCapitalize="characters"
+                value={draft.roomId}
+                onChange={(e) => onDraft({ ...draft, roomId: e.target.value })}
+                onBlur={() => onDraft({ ...draft, roomId: cleanRoomId(draft.roomId) })}
+              />
+            )}
+            <Field
+              label="密碼"
+              hint={mode === 'create' ? `自己訂，${PASSWORD_MIN}～${PASSWORD_MAX} 個字元` : '請向房主詢問'}
+              autoCapitalize="none"
+              value={draft.password}
+              onChange={(e) => onDraft({ ...draft, password: e.target.value })}
+            />
+            <Field
+              label="暱稱"
+              hint={`最多 ${NAME_MAX} 個字`}
+              value={draft.name}
+              onChange={(e) => onDraft({ ...draft, name: e.target.value })}
+            />
+            {error && (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            )}
+            <div className="row fill">
+              <button type="button" className="btn" onClick={() => choose(null)}>
+                返回
+              </button>
+              <button type="submit" className={`btn ${mode === 'create' ? 'yellow' : 'teal'}`}>
+                {mode === 'create' ? '建立房間' : '加入房間'}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
     </main>
   )
 }

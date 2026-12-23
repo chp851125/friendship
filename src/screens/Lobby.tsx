@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Session, SessionView } from '../game/session'
 import { HOST_ID, MAX_PLAYERS, type RoomView } from '../game/state'
+import { Avatar } from '../ui/Crew'
 import { SettingsSummary, Setup, type BankLoad } from './Setup'
 
 interface Props {
@@ -10,13 +11,12 @@ interface Props {
   load: BankLoad
 }
 
-function Invite({ session }: { session: Session }) {
+function Ticket({ session }: { session: Session }) {
   const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no')
-  const link = `${location.origin}${location.pathname}#${session.roomId}`
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(link)
+      await navigator.clipboard.writeText(session.roomId)
       setCopied('yes')
     } catch {
       setCopied('failed')
@@ -24,21 +24,19 @@ function Invite({ session }: { session: Session }) {
   }
 
   return (
-    <section className="card">
-      <div className="row split">
-        <div>
-          <h2>房號</h2>
-          <p className="room-code">{session.roomId}</p>
-        </div>
-        <button className="btn small" onClick={copy}>
-          {copied === 'yes' ? '已複製' : '複製邀請連結'}
-        </button>
-      </div>
+    <section className="card ticket">
+      <h2>房號</h2>
+      <p className="room-code">{session.roomId}</p>
+      <button className="btn small" onClick={copy}>
+        {copied === 'yes' ? '已複製房號' : '複製房號'}
+      </button>
       {copied === 'failed' && (
-        <input className="input" readOnly value={link} aria-label="邀請連結" onFocus={(e) => e.target.select()} />
+        <p className="error" role="alert">
+          無法自動複製，請長按或選取上面的房號
+        </p>
       )}
-      <p className="hint">
-        連結不含密碼，請另外告訴朋友。密碼：<strong>{session.password}</strong>
+      <p className="password">
+        密碼 <strong>{session.password}</strong>
       </p>
     </section>
   )
@@ -46,33 +44,32 @@ function Invite({ session }: { session: Session }) {
 
 export function Lobby({ session, view, room, load }: Props) {
   return (
-    <main className="page">
-      <Invite session={session} />
-      <section className="card">
-        <h2>
-          船上的人 {room.players.length}/{MAX_PLAYERS}
-        </h2>
-        <ul className="players">
-          {room.players.map((p) => (
-            <li key={p.id} className="player">
-              {p.name}
-              {p.id === HOST_ID && <span className="tag">房主</span>}
-              {p.id === view.selfId && <span className="tag me">你</span>}
-            </li>
-          ))}
-        </ul>
-      </section>
+    <main className="page lobby">
+      <div className="side">
+        <Ticket session={session} />
+        <section className="card crew">
+          <h2 className="head teal">
+            船上的人 {room.players.length}/{MAX_PLAYERS}
+          </h2>
+          <ul className="players">
+            {room.players.map((p, i) => (
+              <li key={p.id} className="player">
+                <Avatar index={i} />
+                <span>{p.name}</span>
+                {(p.id === HOST_ID || p.id === view.selfId) && (
+                  <small>{[p.id === HOST_ID && '房主', p.id === view.selfId && '你'].filter(Boolean).join('、')}</small>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
       {session.isHost ? (
         <Setup session={session} room={room} load={load} />
       ) : (
-        <>
-          <SettingsSummary settings={room.settings} />
-          <p className="card notice" role="status">
-            等房主開始遊戲
-          </p>
-        </>
+        <SettingsSummary settings={room.settings} />
       )}
-      <button className="btn" onClick={session.leave}>
+      <button className="btn leave" onClick={session.leave}>
         離開房間
       </button>
     </main>
