@@ -2,6 +2,7 @@ export interface Bank {
   id: string
   name: string
   tags: string[]
+  defaultOn: boolean
   questions: string[]
 }
 
@@ -19,6 +20,16 @@ export function allTags(banks: Bank[]): string[] {
 /** 符合任一標籤即保留；沒有選標籤時回傳全部 */
 export function filterByTags(banks: Bank[], tags: string[]): Bank[] {
   return tags.length ? banks.filter((b) => b.tags.some((t) => tags.includes(t))) : banks
+}
+
+const CATEGORIES = ['通用', '動漫', '遊戲', '其他']
+
+/** 第一個標籤就是分類；固定分類排前面，沒有標籤的歸到「其他」 */
+export function groupByCategory(banks: Bank[]): { category: string; banks: Bank[] }[] {
+  const of = (b: Bank) => b.tags[0] ?? '其他'
+  return [...new Set([...CATEGORIES, ...banks.map(of)])]
+    .map((category) => ({ category, banks: banks.filter((b) => of(b) === category) }))
+    .filter((group) => group.banks.length)
 }
 
 export function mergeQuestions(banks: Bank[], ids: string[]): string[] {

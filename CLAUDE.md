@@ -10,6 +10,7 @@
 
 ## 原創與授權守則（重要）
 - repo 內任何檔案、commit、PR 不得出現任何既有遊戲/節目的名稱、角色、台詞、美術
+- 例外：`questions/` 的題庫名稱、標籤、題目可提及作品與角色名稱，但不得放台詞、歌詞、劇情原文、圖片、Logo；程式、介面、README 仍不得提及
 - 題目、圖形、介面全部原創，不模仿任何現有產品的版面
 - npm 套件只用 MIT/Apache/ISC/BSD 授權
 
@@ -34,9 +35,10 @@
 - 統計頁：模式、回合數、一致數（模式 A 顯示嘗試次數）、每回合題目/各人答案/結果；房主按「重新開始」全員回大廳
 
 ## 題庫
-- 一個題庫 = `public/questions/` 下一個 `.txt`（UTF-8）
-- 格式：`# 名稱: xxx`、`# 標籤: a, b`，之後一行一題；其他 `#` 開頭為註解；空行忽略
-- `scripts/build-banks.mjs` 掃描資料夾產生 `public/questions/index.json`（列入 .gitignore，由 predev / prebuild 自動執行）
+- 一個題庫 = 根目錄 `questions/<general|anime|game|other>/` 下一個 `.txt`（UTF-8），id 為相對路徑
+- 格式：`# 名稱: xxx`、`# 標籤: a, b`，可加 `# 預設: 關`（預設不勾選），之後一行一題；其他 `#` 開頭為註解；空行忽略
+- `scripts/build-banks.mjs` 掃描 `questions/`（含一層子資料夾）產生 `public/questions/index.json`（列入 .gitignore，由 predev / prebuild 自動執行）
+- 大廳依第一個標籤分類：通用、動漫、遊戲、其他
 - 新增題庫只要放入 .txt，不得要求改任何程式
 
 ## 視覺風格：紙雕手作

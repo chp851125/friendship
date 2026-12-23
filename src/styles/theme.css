@@ -314,8 +314,41 @@ input {
   border-radius: 4px;
 }
 
-.banks li + li {
+.banks section + section,
+.banks li {
   border-top: 2px solid var(--ink);
+}
+
+.banks li {
+  padding-left: 16px;
+}
+
+.group {
+  display: flex;
+  background: var(--paper);
+}
+
+.group button {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px 12px 6px 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.group svg {
+  margin-left: auto;
+  transform: rotate(-90deg);
+}
+
+.group [aria-expanded='true'] svg {
+  transform: none;
 }
 
 .check {
