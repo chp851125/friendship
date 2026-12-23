@@ -13,11 +13,11 @@ export async function loadBanks(): Promise<Bank[]> {
   return data.banks
 }
 
-const CATEGORIES = ['通用', '動漫', '遊戲', '其他']
+const CATEGORIES = ['通用', '專屬']
 
-/** 第一個標籤就是分類；固定分類排前面，沒有標籤的歸到「其他」 */
+/** 第一個標籤就是分類；固定分類排前面，沒有標籤的歸到「通用」 */
 export function groupByCategory(banks: Bank[]): { category: string; banks: Bank[] }[] {
-  const of = (b: Bank) => b.tags[0] ?? '其他'
+  const of = (b: Bank) => b.tags[0] ?? CATEGORIES[0]
   return [...new Set([...CATEGORIES, ...banks.map(of)])]
     .map((category) => ({ category, banks: banks.filter((b) => of(b) === category) }))
     .filter((group) => group.banks.length)

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { groupByCategory, mergeQuestions, shuffle, type Bank } from '../game/banks'
 import type { Session } from '../game/session'
 import { COUNT_MAX, MIN_PLAYERS, type RoomView, type Settings } from '../game/state'
+import { ScrollArea } from '../ui/ScrollArea'
 
 export interface BankLoad {
   banks: Bank[] | null
@@ -94,6 +95,14 @@ function BankPicker({ banks, selected, onSelect }: {
 
   return (
     <div className="banks">
+      <div className="row fill">
+        <button className="btn small" disabled={selected.length === banks.length} onClick={() => onSelect(banks.map((b) => b.id))}>
+          全選
+        </button>
+        <button className="btn small" disabled={!selected.length} onClick={() => onSelect([])}>
+          全部取消
+        </button>
+      </div>
       <div className="tabs" role="group" aria-label="題庫分類">
         {groups.map(({ category, banks: group }) => {
           const chosen = group.filter((b) => selected.includes(b.id)).length
@@ -107,36 +116,38 @@ function BankPicker({ banks, selected, onSelect }: {
           )
         })}
       </div>
-      <ul>
-        {shown.length > 1 && (
-          <li>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={all}
-                ref={(el) => {
-                  if (el) el.indeterminate = !all && ids.some((id) => selected.includes(id))
-                }}
-                onChange={() => onSelect(all ? others : [...others, ...ids])}
-              />
-              <span>全選「{current}」</span>
-            </label>
-          </li>
-        )}
-        {shown.map((bank) => (
-          <li key={bank.id}>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={selected.includes(bank.id)}
-                onChange={() => onSelect(toggle(selected, bank.id))}
-              />
-              <strong>{bank.name}</strong>
-              <small>{bank.questions.length} 題</small>
-            </label>
-          </li>
-        ))}
-      </ul>
+      <ScrollArea key={current} label={`「${current}」題庫`}>
+        <ul>
+          {shown.length > 1 && (
+            <li>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={all}
+                  ref={(el) => {
+                    if (el) el.indeterminate = !all && ids.some((id) => selected.includes(id))
+                  }}
+                  onChange={() => onSelect(all ? others : [...others, ...ids])}
+                />
+                <span>整類「{current}」</span>
+              </label>
+            </li>
+          )}
+          {shown.map((bank) => (
+            <li key={bank.id}>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={selected.includes(bank.id)}
+                  onChange={() => onSelect(toggle(selected, bank.id))}
+                />
+                <strong>{bank.name}</strong>
+                <small>{bank.questions.length} 題</small>
+              </label>
+            </li>
+          ))}
+        </ul>
+      </ScrollArea>
     </div>
   )
 }
@@ -181,7 +192,9 @@ export function Setup({ session, room, load }: { session: Session; room: RoomVie
             </button>
           ))}
         </div>
-        {settings.mode === 'B' && <CountInput count={settings.count} onCount={(count) => set({ count })} />}
+        <div className="count-slot">
+          {settings.mode === 'B' && <CountInput count={settings.count} onCount={(count) => set({ count })} />}
+        </div>
       </section>
       <section className="card bank-card">
         <h2 className="head coral">題庫</h2>
@@ -191,13 +204,8 @@ export function Setup({ session, room, load }: { session: Session; room: RoomVie
             <p role="status">
               <strong>
                 已選 {selected.length} 個題庫，共 {questions.length} 題
+                {settings.mode === 'B' && questions.length > 0 && questions.length < settings.count && '，會全部玩完'}
               </strong>
-              {settings.mode === 'B' && questions.length > 0 && questions.length < settings.count && (
-                <>
-                  <br />
-                  題目不到 {settings.count} 題，這局會玩 {questions.length} 題。
-                </>
-              )}
             </p>
           </>
         ) : load.failed ? (
