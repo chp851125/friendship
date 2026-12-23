@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { allTags, filterByTags, mergeQuestions, shuffle, type Bank } from '../game/banks'
+import { allTags, filterByTags, groupByCategory, mergeQuestions, shuffle, type Bank } from '../game/banks'
 import type { Session } from '../game/session'
 import { COUNTS, MIN_PLAYERS, type RoomView, type Settings } from '../game/state'
 
@@ -27,17 +27,81 @@ export function SettingsSummary({ settings }: { settings: Settings }) {
   )
 }
 
+const toggle = (list: string[], item: string) =>
+  list.includes(item) ? list.filter((x) => x !== item) : [...list, item]
+
+function BankGroup({ category, banks, selected, open, onOpen, onSelect }: {
+  category: string
+  banks: Bank[]
+  selected: string[]
+  open: boolean
+  onOpen: (open: boolean) => void
+  onSelect: (ids: string[]) => void
+}) {
+  const ids = banks.map((b) => b.id)
+  const chosen = ids.filter((id) => selected.includes(id)).length
+  const all = chosen === ids.length
+  const others = selected.filter((id) => !ids.includes(id))
+
+  return (
+    <section>
+      <div className="group">
+        <label className="check">
+          <input
+            type="checkbox"
+            aria-label={`${category}整組`}
+            checked={all}
+            ref={(el) => {
+              if (el) el.indeterminate = chosen > 0 && !all
+            }}
+            onChange={() => onSelect(all ? others : [...others, ...ids])}
+          />
+        </label>
+        <button aria-expanded={open} onClick={() => onOpen(!open)}>
+          <strong>{category}</strong>
+          <small>
+            已選 {chosen}/{ids.length}
+          </small>
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <path d="M2 4 H14 L8 13 Z" fill="currentColor" />
+          </svg>
+        </button>
+      </div>
+      {open && (
+        <ul>
+          {banks.map((bank) => (
+            <li key={bank.id}>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={selected.includes(bank.id)}
+                  onChange={() => onSelect(toggle(selected, bank.id))}
+                />
+                <span>
+                  <strong>{bank.name}</strong>
+                  <small>
+                    {bank.questions.length} 題{bank.tags.length > 0 && `，${bank.tags.join('、')}`}
+                  </small>
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
 function BankPicker({ banks, selected, onSelect }: {
   banks: Bank[]
   selected: string[]
   onSelect: (ids: string[]) => void
 }) {
   const [tags, setTags] = useState<string[]>([])
+  const [open, setOpen] = useState<Record<string, boolean>>({})
   const visible = filterByTags(banks, tags)
   const hidden = banks.filter((b) => selected.includes(b.id) && !visible.includes(b))
   const without = selected.filter((id) => !visible.some((b) => b.id === id))
-  const toggle = (list: string[], item: string) =>
-    list.includes(item) ? list.filter((x) => x !== item) : [...list, item]
 
   return (
     <>
@@ -53,25 +117,19 @@ function BankPicker({ banks, selected, onSelect }: {
           </button>
         ))}
       </div>
-      <ul className="banks">
-        {visible.map((bank) => (
-          <li key={bank.id}>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={selected.includes(bank.id)}
-                onChange={() => onSelect(toggle(selected, bank.id))}
-              />
-              <span>
-                <strong>{bank.name}</strong>
-                <small>
-                  {bank.questions.length} 題{bank.tags.length > 0 && `，${bank.tags.join('、')}`}
-                </small>
-              </span>
-            </label>
-          </li>
+      <div className="banks">
+        {groupByCategory(visible).map(({ category, banks: group }) => (
+          <BankGroup
+            key={category}
+            category={category}
+            banks={group}
+            selected={selected}
+            open={open[category] ?? tags.length > 0}
+            onOpen={(value) => setOpen({ ...open, [category]: value })}
+            onSelect={onSelect}
+          />
         ))}
-      </ul>
+      </div>
       <div className="row">
         <button className="btn small" onClick={() => onSelect([...without, ...visible.map((b) => b.id)])}>
           全選
@@ -104,7 +162,7 @@ export function Setup({ session, room, load }: { session: Session; room: RoomVie
   }
 
   useEffect(() => {
-    if (banks && settings.bankIds === null) select(banks, banks.map((b) => b.id))
+    if (banks && settings.bankIds === null) select(banks, banks.filter((b) => b.defaultOn).map((b) => b.id))
   })
 
   const blocked =

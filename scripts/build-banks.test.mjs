@@ -13,20 +13,26 @@ test('解析 BOM、全形符號、註解、空行與重複題目', () => {
     id: 'x',
     name: '測試',
     tags: ['甲', '乙', '丙'],
+    defaultOn: true,
     questions: ['題一', '題二'],
   })
 })
 
 test('缺名稱用檔名、缺標籤為空陣列', () => {
-  expect(parseBank('題一', 'food')).toEqual({ id: 'food', name: 'food', tags: [], questions: ['題一'] })
+  expect(parseBank('題一', 'general/food')).toEqual({ id: 'general/food', name: 'food', tags: [], defaultOn: true, questions: ['題一'] })
 })
 
-test('掃描子資料夾並略過沒有題目的檔案', () => {
+test('預設關閉的題庫', () => {
+  expect(parseBank('# 預設： 關\n題一', 'x').defaultOn).toBe(false)
+  expect(parseBank('# 預設: 開\n題一', 'x').defaultOn).toBe(true)
+})
+
+test('掃描一層子資料夾，id 用相對路徑，並略過沒有題目的檔案', () => {
   mkdirSync(join(dir, 'sub'))
   writeFileSync(join(dir, 'sub', 'a.txt'), '題一')
   writeFileSync(join(dir, 'empty.txt'), '# 名稱: 空')
   const warn = vi.fn()
-  expect(buildBanks(dir, warn).map((b) => b.id)).toEqual(['a'])
+  expect(buildBanks(dir, warn).map((b) => b.id)).toEqual(['sub/a'])
   expect(warn).toHaveBeenCalledOnce()
 })
 
