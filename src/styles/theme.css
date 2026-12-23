@@ -318,13 +318,18 @@ textarea.input {
   background: var(--grain), var(--yellow);
 }
 
-.ticket h2,
+.ticket .room-code,
 .ticket .error {
   grid-column: 1 / -1;
 }
 
 .ticket h2 {
   font-size: 1rem;
+}
+
+/* 按鈕放在標題列，房號獨占一整行才不會被蓋住 */
+.ticket .btn {
+  grid-area: 1 / 2;
 }
 
 .room-code {
@@ -1058,6 +1063,20 @@ dialog::backdrop {
 
   .card {
     gap: 10px;
+  }
+
+  .ticket {
+    gap: 4px 12px;
+    padding-block: 10px;
+  }
+
+  .ticket .room-code {
+    font-size: 1.9rem;
+  }
+
+  .ticket .password {
+    margin-top: 0;
+    padding-top: 4px;
   }
 
   .players {
