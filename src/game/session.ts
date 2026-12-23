@@ -6,6 +6,7 @@ import {
   joinBlocked,
   reduce,
   removePlayer,
+  submitAnswer,
   toView,
   type Action,
   type RejectReason,
@@ -37,6 +38,7 @@ export interface Session {
   subscribe: (listener: () => void) => () => void
   /** 只有房主的操作有效 */
   act: (action: Action) => void
+  submit: (round: number, text: string) => void
   leave: () => void
 }
 
@@ -46,7 +48,7 @@ export interface RoomInfo {
   name: string
 }
 
-type GuestMessage = { t: 'join'; name: string }
+type GuestMessage = { t: 'join'; name: string } | { t: 'answer'; round: number; text: string }
 type HostMessage = { t: 'state'; you: string; room: RoomView } | { t: 'reject'; reason: RejectReason }
 
 function createStore(initial: SessionView) {
@@ -84,7 +86,7 @@ export function hostRoom({ roomId, password, name }: RoomInfo, open: OpenTranspo
 
   net.onMessage((data, from) => {
     if (!isMessage(data)) return
-    const msg = data as Partial<GuestMessage>
+    const msg = data as GuestMessage
     const known = state.players.some((p) => p.id === from)
     if (msg.t === 'join') {
       if (typeof msg.name !== 'string' || !cleanLine(msg.name)) return
@@ -92,6 +94,10 @@ export function hostRoom({ roomId, password, name }: RoomInfo, open: OpenTranspo
       const reason = joinBlocked(state)
       if (reason) return send({ t: 'reject', reason }, from)
       update(addPlayer(state, from, msg.name))
+    } else if (msg.t === 'answer') {
+      if (typeof msg.text !== 'string') return
+      if (!known) return send({ t: 'reject', reason: 'gone' }, from)
+      update(submitAnswer(state, from, msg.round, msg.text))
     }
   })
   net.onPeerLeave((id) => update(removePlayer(state, id)))
@@ -103,6 +109,7 @@ export function hostRoom({ roomId, password, name }: RoomInfo, open: OpenTranspo
     getView: store.getView,
     subscribe: store.subscribe,
     act: (action) => update(reduce(state, action)),
+    submit: (round, text) => update(submitAnswer(state, HOST_ID, round, text)),
     leave() {
       if (store.getView().status === 'ended') return
       net.leave()
@@ -117,7 +124,8 @@ export function joinRoom({ roomId, password, name }: RoomInfo, open: OpenTranspo
   const peers = new Set<PeerId>()
   let host: PeerId | null = null
 
-  const hello = (to: PeerId | PeerId[]) => net.send({ t: 'join', name } satisfies GuestMessage, to)
+  const send = (message: GuestMessage, to: PeerId | PeerId[]) => net.send(message, to)
+  const hello = (to: PeerId | PeerId[]) => send({ t: 'join', name }, to)
   const retry = setInterval(() => hello([...peers]), JOIN_RETRY)
   const timeout = setTimeout(
     () => end('連不上，請確認房號、密碼，或房主是否在線'),
@@ -160,6 +168,9 @@ export function joinRoom({ roomId, password, name }: RoomInfo, open: OpenTranspo
     getView: store.getView,
     subscribe: store.subscribe,
     act: () => {},
+    submit(round, text) {
+      if (host) send({ t: 'answer', round, text }, host)
+    },
     leave: () => end(''),
   }
 }

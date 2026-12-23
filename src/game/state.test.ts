@@ -1,0 +1,70 @@
+import { expect, test } from 'vitest'
+import { HOST_ID, addPlayer, createGame, reduce, removePlayer, submitAnswer, toView, type GameState, type Settings } from './state'
+
+const lobby = (patch: Partial<Settings> = {}) => {
+  const state = addPlayer(addPlayer(createGame('房主'), 'a', '甲'), 'b', '乙')
+  return reduce(state, { type: 'settings', patch })
+}
+const start = (patch: Partial<Settings>, questions = ['一', '二', '三']) =>
+  reduce(lobby(patch), { type: 'start', questions })
+const answerAll = (state: GameState) =>
+  state.players.reduce((s, p) => submitAnswer(s, p.id, s.round, `${p.name}的答案`), state)
+const play = (state: GameState, agreed: boolean) =>
+  reduce(reduce(answerAll(state), { type: 'judge', agreed }), { type: 'next' })
+
+test('人數不足或沒有題目不能開始', () => {
+  expect(reduce(createGame('房主'), { type: 'start', questions: ['一'] }).phase).toBe('lobby')
+  expect(start({}, []).phase).toBe('lobby')
+})
+
+test('作答期間只公開誰已送出，可修改，全員送出後揭曉', () => {
+  let state = submitAnswer(start({}), 'a', 1, '舊答案')
+  state = submitAnswer(state, 'a', 1, ' 新答案 ')
+  expect(toView(state)).toMatchObject({ phase: 'answer', submitted: ['a'], reveal: null })
+  expect(JSON.stringify(toView(state))).not.toContain('答案')
+  state = submitAnswer(submitAnswer(state, 'b', 1, '乙答'), HOST_ID, 1, '房主答')
+  expect(toView(state).reveal!.answers).toEqual([
+    { name: '房主', text: '房主答' },
+    { name: '甲', text: '新答案' },
+    { name: '乙', text: '乙答' },
+  ])
+})
+
+test('不合規則或過期的答案無效', () => {
+  const state = start({})
+  expect(submitAnswer(state, 'a', 1, '  ')).toBe(state)
+  expect(submitAnswer(state, 'a', 1, '字'.repeat(21))).toBe(state)
+  expect(submitAnswer(state, 'a', 0, '晚到')).toBe(state)
+  expect(submitAnswer(state, 'x', 1, '路人')).toBe(state)
+})
+
+test('判定只算一次，未判定不能前進', () => {
+  const revealed = answerAll(start({}))
+  expect(reduce(revealed, { type: 'next' })).toBe(revealed)
+  const judged = reduce(revealed, { type: 'judge', agreed: false })
+  expect(reduce(judged, { type: 'judge', agreed: true })).toBe(judged)
+})
+
+test('模式 A：同一題直到一致', () => {
+  let state = play(start({ mode: 'A' }), false)
+  expect(state).toMatchObject({ phase: 'answer', round: 2, answers: {} })
+  expect(toView(state).question).toBe('一')
+  state = play(state, true)
+  expect(state.phase).toBe('results')
+  expect(state.history.map((r) => r.agreed)).toEqual([false, true])
+})
+
+test('模式 B：題目不重複，題庫不足以題庫數量為上限', () => {
+  let state = start({ mode: 'B', count: 5 }, ['一', '二', '二'])
+  expect(toView(state).total).toBe(2)
+  state = play(play(state, true), false)
+  expect(state.phase).toBe('results')
+  expect(state.history.map((r) => r.question)).toEqual(['一', '二'])
+})
+
+test('離線的人不再等他的答案；只剩一人不自動揭曉', () => {
+  let state = submitAnswer(submitAnswer(start({}), 'a', 1, '甲答'), HOST_ID, 1, '房主答')
+  expect(removePlayer(state, 'b').phase).toBe('reveal')
+  state = removePlayer(removePlayer(submitAnswer(start({}), HOST_ID, 1, '房主答'), 'a'), 'b')
+  expect(state.phase).toBe('answer')
+})
