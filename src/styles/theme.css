@@ -85,7 +85,7 @@ textarea {
   max-width: 560px;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: 20px 18px calc(var(--sea-height) + 84px);
+  padding: 72px 18px calc(var(--sea-height) + 84px);
 }
 
 .page > *,
@@ -300,11 +300,11 @@ textarea.input {
   overflow: visible;
 }
 
-/* 聲音設定：桌機落在海面上，不佔版面 */
+/* 聲音設定：固定在右上角，手機隨頁面捲走才不會蓋到內容 */
 .btn.sound {
-  position: fixed;
+  position: absolute;
   right: max(12px, env(safe-area-inset-right));
-  bottom: max(8px, env(safe-area-inset-bottom));
+  top: max(12px, env(safe-area-inset-top));
   z-index: 3;
   width: 44px;
   padding: 0;
@@ -897,10 +897,10 @@ dialog::backdrop {
   .page {
     gap: 24px;
     align-content: safe center;
-    max-width: 1160px;
+    max-width: 1232px;
     height: 100dvh;
     min-height: 0;
-    padding: 20px 32px calc(var(--sea-height) + 18px);
+    padding: 20px 68px calc(var(--sea-height) + 18px);
   }
 
   .solo {
@@ -979,7 +979,7 @@ dialog::backdrop {
   }
 
   .play {
-    max-width: 1000px;
+    max-width: 1072px;
   }
 
   .answer {
@@ -1069,6 +1069,19 @@ dialog::backdrop {
   .history ol {
     padding-right: 12px;
     overflow-y: auto;
+  }
+}
+
+/* 窄桌機：只在右側讓出聲音按鈕的位置，題庫欄要放得下四個分頁 */
+@media (min-width: 900px) and (max-width: 1159px) and (min-height: 560px) {
+  .page {
+    padding-right: 68px;
+    padding-left: 20px;
+  }
+
+  .lobby {
+    column-gap: 16px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr);
   }
 }
 
