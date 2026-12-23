@@ -57,11 +57,11 @@ export function App() {
 
   return (
     <>
-      <Scene crew={view?.status === 'online' ? view.room!.players.length : 0} />
+      <Scene room={view?.status === 'online' ? view.room : null} />
       {!session || !view || view.status === 'ended' ? (
         <Home draft={draft} onDraft={setDraft} notice={view?.message ?? ''} onSubmit={enter} />
       ) : !view.room ? (
-        <main className="page">
+        <main className="page solo">
           <section className="card" role="status">
             <h2>正在找房間 {session.roomId}</h2>
             <p>通常幾秒內會連上，最多等 15 秒。</p>
@@ -73,9 +73,9 @@ export function App() {
       ) : view.room.phase === 'lobby' ? (
         <Lobby session={session} view={view} room={view.room} load={load} />
       ) : view.room.phase === 'answer' ? (
-        <Answer key={view.room.round} session={session} view={view} room={view.room} />
+        <Answer key={view.room.round} session={session} room={view.room} />
       ) : view.room.phase === 'reveal' ? (
-        <Reveal session={session} view={view} room={view.room} />
+        <Reveal session={session} room={view.room} />
       ) : (
         <Results session={session} room={view.room} />
       )}

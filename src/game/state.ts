@@ -3,8 +3,8 @@ import { cleanLine, textLength, uniqueName } from './text'
 export const MAX_PLAYERS = 6
 export const MIN_PLAYERS = 2
 export const HOST_ID = 'host'
-export const ANSWER_MAX = 20
-export const COUNTS = [5, 10, 15]
+export const ANSWER_MAX = 50
+export const COUNT_MAX = 999
 
 export interface Player {
   id: string
@@ -12,8 +12,8 @@ export interface Player {
 }
 
 export interface Settings {
-  /** A：一致就結束；B：指定題數 */
-  mode: 'A' | 'B'
+  /** A：一致就結束；B：指定題數；C：無盡，房主結束才停 */
+  mode: 'A' | 'B' | 'C'
   count: number
   /** null 表示題庫還沒載入過 */
   bankIds: string[] | null
@@ -64,7 +64,7 @@ export interface RoomView {
 export const createGame = (hostName: string): GameState => ({
   phase: 'lobby',
   players: [{ id: HOST_ID, name: uniqueName(hostName, []) }],
-  settings: { mode: 'A', count: 5, bankIds: null, bankNames: [], questionCount: 0 },
+  settings: { mode: 'A', count: 10, bankIds: null, bankNames: [], questionCount: 0 },
   deck: [],
   round: 0,
   answers: {},
@@ -88,8 +88,7 @@ export function removePlayer(state: GameState, id: string): GameState {
   return revealIfReady({ ...state, players: state.players.filter((p) => p.id !== id), answers })
 }
 
-const question = (state: GameState) =>
-  state.deck[state.settings.mode === 'A' ? 0 : state.round - 1] ?? ''
+const question = (state: GameState) => state.deck[state.round - 1] ?? ''
 
 function revealIfReady(state: GameState): GameState {
   const { phase, players, answers } = state
@@ -108,12 +107,16 @@ export function isAnswer(text: string): boolean {
   return length >= 1 && length <= ANSWER_MAX
 }
 
-/** round 用來擋掉上一回合晚到的答案 */
+/** round 用來擋掉上一回合晚到的答案；送出後就不能再改 */
 export function submitAnswer(state: GameState, id: string, round: number, text: string): GameState {
   if (state.phase !== 'answer' || round !== state.round || !isAnswer(text)) return state
-  if (!state.players.some((p) => p.id === id)) return state
+  if (!state.players.some((p) => p.id === id) || id in state.answers) return state
   return revealIfReady({ ...state, answers: { ...state.answers, [id]: cleanLine(text) } })
 }
+
+/** 題目不重複，所以題庫出完時任何玩法都會結束 */
+export const isLastRound = (mode: Settings['mode'], agreed: boolean | null, round: number, total: number) =>
+  (mode === 'A' && agreed === true) || round >= total
 
 export function reduce(state: GameState, action: Action): GameState {
   const last = state.history.at(-1)
@@ -122,7 +125,8 @@ export function reduce(state: GameState, action: Action): GameState {
       return state.phase === 'lobby' ? { ...state, settings: { ...state.settings, ...action.patch } } : state
     case 'start': {
       const { mode, count } = state.settings
-      const deck = [...new Set(action.questions)].slice(0, mode === 'A' ? 1 : count)
+      const all = [...new Set(action.questions)]
+      const deck = mode === 'B' ? all.slice(0, Math.max(1, count)) : all
       if (state.phase !== 'lobby' || state.players.length < MIN_PLAYERS || !deck.length) return state
       return { ...state, phase: 'answer', deck, round: 1, answers: {}, history: [] }
     }
@@ -131,8 +135,7 @@ export function reduce(state: GameState, action: Action): GameState {
       return { ...state, history: [...state.history.slice(0, -1), { ...last, agreed: action.agreed }] }
     case 'next': {
       if (state.phase !== 'reveal' || !last || last.agreed === null) return state
-      const done = state.settings.mode === 'A' ? last.agreed : state.round >= state.deck.length
-      if (done) return { ...state, phase: 'results' }
+      if (isLastRound(state.settings.mode, last.agreed, state.round, state.deck.length)) return { ...state, phase: 'results' }
       return { ...state, phase: 'answer', round: state.round + 1, answers: {} }
     }
     case 'end':

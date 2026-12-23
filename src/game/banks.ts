@@ -13,15 +13,6 @@ export async function loadBanks(): Promise<Bank[]> {
   return data.banks
 }
 
-export function allTags(banks: Bank[]): string[] {
-  return [...new Set(banks.flatMap((b) => b.tags))]
-}
-
-/** 符合任一標籤即保留；沒有選標籤時回傳全部 */
-export function filterByTags(banks: Bank[], tags: string[]): Bank[] {
-  return tags.length ? banks.filter((b) => b.tags.some((t) => tags.includes(t))) : banks
-}
-
 const CATEGORIES = ['通用', '動漫', '遊戲', '其他']
 
 /** 第一個標籤就是分類；固定分類排前面，沒有標籤的歸到「其他」 */

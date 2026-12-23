@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { allTags, filterByTags, groupByCategory, mergeQuestions, shuffle, type Bank } from '../game/banks'
+import { groupByCategory, mergeQuestions, shuffle, type Bank } from '../game/banks'
 import type { Session } from '../game/session'
-import { COUNTS, MIN_PLAYERS, type RoomView, type Settings } from '../game/state'
+import { COUNT_MAX, MIN_PLAYERS, type RoomView, type Settings } from '../game/state'
 
 export interface BankLoad {
   banks: Bank[] | null
@@ -9,139 +9,135 @@ export interface BankLoad {
   retry: () => void
 }
 
-const MODES = [
-  { mode: 'A', title: '一致結束', text: '同一題一直答，直到大家一致' },
-  { mode: 'B', title: '指定題數', text: '每題答一次，看一致率' },
-] as const
+export const MODES = {
+  A: { title: '一致結束', text: '一直換新題目，直到大家答案一致' },
+  B: { title: '指定題數', text: '玩完自己訂的題數，看一致率' },
+  C: { title: '無盡模式', text: '一直玩到房主喊停，看一致幾題' },
+} as const
+
+const MODE_IDS = ['A', 'B', 'C'] as const
 
 export function SettingsSummary({ settings }: { settings: Settings }) {
   const { mode, count, bankNames, questionCount } = settings
   return (
-    <section className="card">
-      <h2>房主的設定</h2>
-      <p>{mode === 'A' ? '一致結束：同一題答到大家一致' : `指定題數：${Math.min(count, questionCount)} 題`}</p>
-      <p className="hint">
-        {bankNames.length ? `題庫：${bankNames.join('、')}（共 ${questionCount} 題）` : '還沒選題庫'}
+    <section className="card summary">
+      <h2 className="head yellow">房主正在準備</h2>
+      <p>
+        <strong>{MODES[mode].title}</strong>
+        <br />
+        {MODES[mode].text}
+      </p>
+      {mode === 'B' && <p>這局玩 {Math.min(count, questionCount)} 題</p>}
+      <p>{bankNames.length ? `題庫：${bankNames.join('、')}（共 ${questionCount} 題）` : '還沒選題庫'}</p>
+      <p className="notice" role="status">
+        等房主開始遊戲
       </p>
     </section>
+  )
+}
+
+function CountInput({ count, onCount }: { count: number; onCount: (count: number) => void }) {
+  const [text, setText] = useState(String(count))
+
+  function commit(value: number) {
+    const next = Math.min(COUNT_MAX, Math.max(1, value))
+    setText(String(next))
+    onCount(next)
+  }
+
+  function type(raw: string) {
+    const digits = raw.replace(/\D/g, '')
+    if (Number(digits)) commit(Number(digits))
+    else setText('')
+  }
+
+  return (
+    <div className="count" role="group" aria-label="題數">
+      <button className="btn small" aria-label="減少一題" disabled={count <= 1} onClick={() => commit(count - 1)}>
+        −
+      </button>
+      <label>
+        <input
+          className="input"
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          aria-label="要玩幾題"
+          value={text}
+          onChange={(e) => type(e.target.value)}
+          onFocus={(e) => e.target.select()}
+          onBlur={() => setText(String(count))}
+        />
+        題
+      </label>
+      <button className="btn small" aria-label="增加一題" disabled={count >= COUNT_MAX} onClick={() => commit(count + 1)}>
+        +
+      </button>
+    </div>
   )
 }
 
 const toggle = (list: string[], item: string) =>
   list.includes(item) ? list.filter((x) => x !== item) : [...list, item]
 
-function BankGroup({ category, banks, selected, open, onOpen, onSelect }: {
-  category: string
-  banks: Bank[]
-  selected: string[]
-  open: boolean
-  onOpen: (open: boolean) => void
-  onSelect: (ids: string[]) => void
-}) {
-  const ids = banks.map((b) => b.id)
-  const chosen = ids.filter((id) => selected.includes(id)).length
-  const all = chosen === ids.length
-  const others = selected.filter((id) => !ids.includes(id))
-
-  return (
-    <section>
-      <div className="group">
-        <label className="check">
-          <input
-            type="checkbox"
-            aria-label={`${category}整組`}
-            checked={all}
-            ref={(el) => {
-              if (el) el.indeterminate = chosen > 0 && !all
-            }}
-            onChange={() => onSelect(all ? others : [...others, ...ids])}
-          />
-        </label>
-        <button aria-expanded={open} onClick={() => onOpen(!open)}>
-          <strong>{category}</strong>
-          <small>
-            已選 {chosen}/{ids.length}
-          </small>
-          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-            <path d="M2 4 H14 L8 13 Z" fill="currentColor" />
-          </svg>
-        </button>
-      </div>
-      {open && (
-        <ul>
-          {banks.map((bank) => (
-            <li key={bank.id}>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={selected.includes(bank.id)}
-                  onChange={() => onSelect(toggle(selected, bank.id))}
-                />
-                <span>
-                  <strong>{bank.name}</strong>
-                  <small>
-                    {bank.questions.length} 題{bank.tags.length > 0 && `，${bank.tags.join('、')}`}
-                  </small>
-                </span>
-              </label>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  )
-}
-
 function BankPicker({ banks, selected, onSelect }: {
   banks: Bank[]
   selected: string[]
   onSelect: (ids: string[]) => void
 }) {
-  const [tags, setTags] = useState<string[]>([])
-  const [open, setOpen] = useState<Record<string, boolean>>({})
-  const visible = filterByTags(banks, tags)
-  const hidden = banks.filter((b) => selected.includes(b.id) && !visible.includes(b))
-  const without = selected.filter((id) => !visible.some((b) => b.id === id))
+  const groups = groupByCategory(banks)
+  const [current, setCurrent] = useState(groups[0]?.category)
+  const shown = groups.find((g) => g.category === current)?.banks ?? []
+  const ids = shown.map((b) => b.id)
+  const all = ids.every((id) => selected.includes(id))
+  const others = selected.filter((id) => !ids.includes(id))
 
   return (
-    <>
-      <div className="row" role="group" aria-label="用標籤篩選題庫">
-        {allTags(banks).map((tag) => (
-          <button
-            key={tag}
-            className={`btn small ${tags.includes(tag) ? 'teal' : ''}`}
-            aria-pressed={tags.includes(tag)}
-            onClick={() => setTags(toggle(tags, tag))}
-          >
-            {tag}
-          </button>
+    <div className="banks">
+      <div className="tabs" role="group" aria-label="題庫分類">
+        {groups.map(({ category, banks: group }) => {
+          const chosen = group.filter((b) => selected.includes(b.id)).length
+          return (
+            <button key={category} aria-pressed={category === current} onClick={() => setCurrent(category)}>
+              {category}
+              <small aria-label={`已選 ${chosen} 個`} className={chosen ? 'on' : ''}>
+                {chosen}
+              </small>
+            </button>
+          )
+        })}
+      </div>
+      <ul>
+        {shown.length > 1 && (
+          <li>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={all}
+                ref={(el) => {
+                  if (el) el.indeterminate = !all && ids.some((id) => selected.includes(id))
+                }}
+                onChange={() => onSelect(all ? others : [...others, ...ids])}
+              />
+              <span>全選「{current}」</span>
+            </label>
+          </li>
+        )}
+        {shown.map((bank) => (
+          <li key={bank.id}>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={selected.includes(bank.id)}
+                onChange={() => onSelect(toggle(selected, bank.id))}
+              />
+              <strong>{bank.name}</strong>
+              <small>{bank.questions.length} 題</small>
+            </label>
+          </li>
         ))}
-      </div>
-      <div className="banks">
-        {groupByCategory(visible).map(({ category, banks: group }) => (
-          <BankGroup
-            key={category}
-            category={category}
-            banks={group}
-            selected={selected}
-            open={open[category] ?? tags.length > 0}
-            onOpen={(value) => setOpen({ ...open, [category]: value })}
-            onSelect={onSelect}
-          />
-        ))}
-      </div>
-      <div className="row">
-        <button className="btn small" onClick={() => onSelect([...without, ...visible.map((b) => b.id)])}>
-          全選
-        </button>
-        <button className="btn small" onClick={() => onSelect(without)}>
-          全不選
-        </button>
-      </div>
-      {hidden.length > 0 && (
-        <p className="hint">沒顯示但仍會出題：{hidden.map((b) => b.name).join('、')}</p>
-      )}
-    </>
+      </ul>
+    </div>
   )
 }
 
@@ -170,49 +166,39 @@ export function Setup({ session, room, load }: { session: Session; room: RoomVie
 
   return (
     <>
-      <section className="card">
-        <h2>玩法</h2>
+      <section className="card mode-card">
+        <h2 className="head yellow">玩法</h2>
         <div className="modes" role="group" aria-label="玩法">
-          {MODES.map(({ mode, title, text }) => (
+          {MODE_IDS.map((mode) => (
             <button
               key={mode}
-              className={`btn ${settings.mode === mode ? 'yellow' : ''}`}
+              className="btn"
               aria-pressed={settings.mode === mode}
               onClick={() => set({ mode })}
             >
-              {title}
-              <small>{text}</small>
+              {MODES[mode].title}
+              <small>{MODES[mode].text}</small>
             </button>
           ))}
         </div>
-        {settings.mode === 'B' && (
-          <div className="row fill" role="group" aria-label="題數">
-            {COUNTS.map((count) => (
-              <button
-                key={count}
-                className={`btn small ${settings.count === count ? 'yellow' : ''}`}
-                aria-pressed={settings.count === count}
-                onClick={() => set({ count })}
-              >
-                {count} 題
-              </button>
-            ))}
-          </div>
-        )}
+        {settings.mode === 'B' && <CountInput count={settings.count} onCount={(count) => set({ count })} />}
       </section>
-      <section className="card">
-        <h2>題庫</h2>
+      <section className="card bank-card">
+        <h2 className="head coral">題庫</h2>
         {banks ? (
           <>
             <BankPicker banks={banks} selected={selected} onSelect={(ids) => select(banks, ids)} />
             <p role="status">
               <strong>
-                已選 {selected.length} 個題庫、共 {questions.length} 題
+                已選 {selected.length} 個題庫，共 {questions.length} 題
               </strong>
+              {settings.mode === 'B' && questions.length > 0 && questions.length < settings.count && (
+                <>
+                  <br />
+                  題目不到 {settings.count} 題，這局會玩 {questions.length} 題。
+                </>
+              )}
             </p>
-            {settings.mode === 'B' && questions.length > 0 && questions.length < settings.count && (
-              <p className="hint">題目不到 {settings.count} 題，這局會玩 {questions.length} 題。</p>
-            )}
           </>
         ) : load.failed ? (
           <>
@@ -228,11 +214,11 @@ export function Setup({ session, room, load }: { session: Session; room: RoomVie
         )}
       </section>
       <button
-        className="btn yellow"
+        className="btn yellow big start"
         disabled={!!blocked}
         onClick={() => session.act({ type: 'start', questions: shuffle(questions) })}
       >
-        {blocked || '開始'}
+        {blocked || '開始遊戲'}
       </button>
     </>
   )
