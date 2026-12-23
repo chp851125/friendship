@@ -3,6 +3,7 @@ import type { Session, SessionView } from '../game/session'
 import { ANSWER_MAX, MIN_PLAYERS, isAnswer, type RoomView } from '../game/state'
 import { cleanLine, textLength } from '../game/text'
 import { Confetti } from '../ui/Confetti'
+import { EndGame } from '../ui/EndGame'
 
 interface Props {
   session: Session
@@ -85,6 +86,7 @@ export function Answer({ session, view, room }: Props) {
         </ul>
         {room.players.length < MIN_PLAYERS && <p className="error">其他人都離線了，這一輪無法揭曉。</p>}
       </section>
+      {session.isHost && <EndGame onEnd={() => session.act({ type: 'end' })} />}
     </main>
   )
 }
@@ -148,6 +150,7 @@ export function Reveal({ session, room }: Props) {
           onClick={() => session.act({ type: 'next' })}
         />
       )}
+      {session.isHost && <EndGame onEnd={() => session.act({ type: 'end' })} />}
     </main>
   )
 }

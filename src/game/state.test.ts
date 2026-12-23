@@ -68,3 +68,20 @@ test('離線的人不再等他的答案；只剩一人不自動揭曉', () => {
   state = removePlayer(removePlayer(submitAnswer(start({}), HOST_ID, 1, '房主答'), 'a'), 'b')
   expect(state.phase).toBe('answer')
 })
+
+test('房主可隨時結束，未判定的回合保留為 null', () => {
+  expect(reduce(lobby(), { type: 'end' }).phase).toBe('lobby')
+  expect(reduce(start({}), { type: 'end' })).toMatchObject({ phase: 'results', history: [] })
+  const state = reduce(answerAll(start({})), { type: 'end' })
+  expect(state.phase).toBe('results')
+  expect(state.history[0].agreed).toBeNull()
+})
+
+test('重新開始回大廳、保留玩家與設定、可再加入', () => {
+  const results = reduce(start({ mode: 'B', count: 10 }), { type: 'end' })
+  expect(addPlayer(results, 'c', '丙')).toBe(results)
+  const state = reduce(results, { type: 'restart' })
+  expect(state).toMatchObject({ phase: 'lobby', settings: { mode: 'B', count: 10 }, history: [] })
+  expect(state.players).toHaveLength(3)
+  expect(addPlayer(state, 'c', '丙').players).toHaveLength(4)
+})
