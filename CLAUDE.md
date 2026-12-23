@@ -52,6 +52,11 @@
 - 手機優先（360px 起），觸控目標至少 44px，手機可上下捲動；桌機（寬 900px、高 560px 以上）每個畫面都要收進一個視窗、頁面不捲動，只有題庫與統計清單可在卡片內捲動
 - 文字對比清楚；動畫尊重 `prefers-reduced-motion`；介面一律繁體中文（台灣）
 
+## 聲音
+- 音樂與音效都在 `src/audio/` 用 Web Audio 即時合成，旋律原創，不放音檔
+- 音樂、音效各自可開關與調音量，預設開啟、70%；設定只存在記憶體
+- 音效由 `cueFor` 比較前後房間快照決定；使用者第一次操作後才出聲，分頁在背景時靜音
+
 ## Git 流程（全部由 Claude Code 執行）
 - main 是線上版本，除了空 repo 的第一個 commit 外，禁止直接 commit
 - 每步：從最新 main 開分支（feat/ fix/ chore/）→ commit → `npm run build`（有測試時加 `npm test`）通過 → push → `gh pr create`（含 title、description：做了什麼、如何驗證）→ `gh pr merge --squash --delete-branch` → `git checkout main && git pull`
