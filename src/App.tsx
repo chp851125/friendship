@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { cueFor } from './audio/cues'
+import { initAudio, play } from './audio/engine'
 import { loadBanks, type Bank } from './game/banks'
 import { hostRoom, joinRoom, type RoomInfo, type Session } from './game/session'
 import { cleanRoomId } from './game/text'
@@ -9,6 +11,7 @@ import { Answer, Reveal } from './screens/Play'
 import { Results } from './screens/Results'
 import type { BankLoad } from './screens/Setup'
 import { Scene } from './ui/Scene'
+import { SoundControl } from './ui/SoundControl'
 
 function initialDraft(): Draft {
   const roomId = cleanRoomId(location.hash.slice(1))
@@ -44,6 +47,16 @@ export function App() {
     return () => window.removeEventListener('pagehide', session.leave)
   }, [session])
 
+  useEffect(initAudio, [])
+
+  const room = view?.status === 'online' ? view.room : null
+  const lastRoom = useRef(room)
+  useEffect(() => {
+    const cue = cueFor(lastRoom.current, room)
+    lastRoom.current = room
+    if (cue) play(cue)
+  }, [room])
+
   const phase = view?.room?.phase
   const round = view?.room?.round
   useEffect(() => {
@@ -57,7 +70,8 @@ export function App() {
 
   return (
     <>
-      <Scene room={view?.status === 'online' ? view.room : null} />
+      <Scene room={room} />
+      <SoundControl />
       {!session || !view || view.status === 'ended' ? (
         <Home draft={draft} onDraft={setDraft} notice={view?.message ?? ''} onSubmit={enter} />
       ) : !view.room ? (

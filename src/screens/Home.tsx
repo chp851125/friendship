@@ -61,7 +61,7 @@ export function Home({ draft, onDraft, notice, onSubmit }: Props) {
     <main className="page home">
       <div className="hero">
         <Title />
-        <p className="lead">同一題，各自寫下答案，看看你們有多合拍。</p>
+        <p className="lead">同一題各自作答，看看大家是同一艘船，還是說翻就翻。</p>
       </div>
       <div className="panel">
         {notice && (
