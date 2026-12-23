@@ -1,6 +1,7 @@
 import type { Session } from '../game/session'
 import type { Round, RoomView } from '../game/state'
 import { getStats } from '../game/stats'
+import { ScrollArea } from '../ui/ScrollArea'
 import { MODES } from './Setup'
 
 const VERDICT = (agreed: Round['agreed']) =>
@@ -51,28 +52,30 @@ export function Results({ session, room }: { session: Session; room: RoomView })
       {history.length > 0 && (
         <section className="card history">
           <h2 className="head teal">每一題的答案</h2>
-          <ol tabIndex={0} aria-label="每一題的答案">
-            {history.map((round, i) => {
-              const verdict = VERDICT(round.agreed)
-              return (
-                <li key={i}>
-                  <div className="row split">
-                    <span>第 {i + 1} 題</span>
-                    <span className={`tag ${verdict.tone}`}>{verdict.text}</span>
-                  </div>
-                  <h3>{round.question}</h3>
-                  <dl className="answers">
-                    {round.answers.map(({ name, text }) => (
-                      <div key={name}>
-                        <dt>{name}</dt>
-                        <dd>{text}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </li>
-              )
-            })}
-          </ol>
+          <ScrollArea label="每一題的答案">
+            <ol>
+              {history.map((round, i) => {
+                const verdict = VERDICT(round.agreed)
+                return (
+                  <li key={i}>
+                    <div className="row split">
+                      <span>第 {i + 1} 題</span>
+                      <span className={`tag ${verdict.tone}`}>{verdict.text}</span>
+                    </div>
+                    <h3>{round.question}</h3>
+                    <dl className="answers">
+                      {round.answers.map(({ name, text }) => (
+                        <div key={name}>
+                          <dt>{name}</dt>
+                          <dd>{text}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </li>
+                )
+              })}
+            </ol>
+          </ScrollArea>
         </section>
       )}
       <button className="btn leave" onClick={session.leave}>

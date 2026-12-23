@@ -11,7 +11,6 @@ import { Answer, Reveal } from './screens/Play'
 import { Results } from './screens/Results'
 import type { BankLoad } from './screens/Setup'
 import { Scene } from './ui/Scene'
-import { SoundControl } from './ui/SoundControl'
 
 function initialDraft(): Draft {
   const roomId = cleanRoomId(location.hash.slice(1))
@@ -71,7 +70,6 @@ export function App() {
   return (
     <>
       <Scene room={room} />
-      <SoundControl />
       {!session || !view || view.status === 'ended' ? (
         <Home draft={draft} onDraft={setDraft} notice={view?.message ?? ''} onSubmit={enter} />
       ) : !view.room ? (

@@ -32,7 +32,7 @@ function Ticket({ session }: { session: Session }) {
       </button>
       {copied === 'failed' && (
         <p className="error" role="alert">
-          無法自動複製，請長按或選取上面的房號
+          無法自動複製，請直接把房號唸給朋友
         </p>
       )}
       <p className="password">

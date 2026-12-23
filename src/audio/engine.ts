@@ -1,13 +1,13 @@
 import type { Cue } from './cues'
-import { getSettings, subscribe, toGain } from './settings'
-import { SONG, STEPS_PER_BAR, STEP_SECONDS } from './song'
 
 interface Rig {
   ctx: AudioContext
-  music: GainNode
   sfx: GainNode
   noise: AudioBuffer
 }
+
+/** 音量 70%：人耳對音量的感受接近平方 */
+const VOLUME = 0.7 ** 2
 
 let rig: Rig | null = null
 
@@ -17,24 +17,15 @@ function createRig(): Rig {
   const ctx = new AudioContext()
   const limiter = ctx.createDynamicsCompressor()
   limiter.connect(ctx.destination)
-  const music = ctx.createGain()
   const sfx = ctx.createGain()
-  music.connect(limiter)
+  sfx.gain.value = VOLUME
   sfx.connect(limiter)
 
   const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
   const data = noise.getChannelData(0)
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
 
-  const created = { ctx, music, sfx, noise }
-  music.gain.value = toGain(getSettings().music)
-  sfx.gain.value = toGain(getSettings().sfx)
-  subscribe(() => {
-    music.gain.setTargetAtTime(toGain(getSettings().music), ctx.currentTime, 0.03)
-    sfx.gain.setTargetAtTime(toGain(getSettings().sfx), ctx.currentTime, 0.03)
-  })
-  startMusic(created)
-  return created
+  return { ctx, sfx, noise }
 }
 
 interface Note {
@@ -78,27 +69,6 @@ function rustle({ ctx, sfx, noise }: Rig, at: number, length: number, level: num
   source.stop(at + length)
 }
 
-function startMusic({ ctx, music }: Rig) {
-  let step = 0
-  let next = 0
-  setInterval(() => {
-    if (ctx.state !== 'running' || !getSettings().music.on) return
-    if (next < ctx.currentTime) next = ctx.currentTime + 0.05
-    for (; next < ctx.currentTime + 0.4; next += STEP_SECONDS) {
-      const { chord, melody } = SONG[Math.floor(step / STEPS_PER_BAR)]
-      const beat = step % STEPS_PER_BAR
-      const [root, low, high] = chord
-      if (beat === 0) tone(ctx, music, { at: next, freq: hz(root), length: 1.4, level: 0.2, type: 'sine' })
-      else tone(ctx, music, { at: next, freq: hz(beat % 2 ? low : high), length: 0.7, level: 0.05 })
-      if (melody[beat]) {
-        tone(ctx, music, { at: next, freq: hz(melody[beat]), length: 1.1, level: 0.13 })
-        tone(ctx, music, { at: next, freq: hz(melody[beat]) * 3, length: 0.25, level: 0.02, type: 'sine' })
-      }
-      step = (step + 1) % (SONG.length * STEPS_PER_BAR)
-    }
-  }, 100)
-}
-
 /** 依序彈出幾個音 */
 function chime({ ctx, sfx }: Rig, at: number, notes: number[], gap: number, length = 0.5, level = 0.22) {
   notes.forEach((midi, i) => tone(ctx, sfx, { at: at + i * gap, freq: hz(midi), length, level }))
@@ -139,7 +109,7 @@ const CUES: Record<Cue, (rig: Rig, at: number) => void> = {
 
 export function play(cue: Cue) {
   // 暫停時時鐘不會走，這時排進去的聲音會在恢復時一起爆出來
-  if (rig?.ctx.state !== 'running' || !getSettings().sfx.on) return
+  if (rig?.ctx.state !== 'running') return
   CUES[cue](rig, rig.ctx.currentTime + 0.01)
 }
 

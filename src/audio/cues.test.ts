@@ -1,8 +1,6 @@
 import { expect, test } from 'vitest'
 import { HOST_ID, addPlayer, createGame, reduce, removePlayer, submitAnswer, toView } from '../game/state'
 import { cueFor } from './cues'
-import { SONG, STEPS_PER_BAR } from './song'
-import { getSettings, setChannel, toGain } from './settings'
 
 test('依房間變化決定音效', () => {
   const solo = createGame('甲')
@@ -27,15 +25,4 @@ test('依房間變化決定音效', () => {
   expect(cue(no, reduce(no, { type: 'next' }))).toBe('question')
   expect(cue(yes, reduce(yes, { type: 'next' }))).toBe('results')
   expect(cue(yes, yes)).toBeNull()
-})
-
-test('音樂與音效預設開啟、音量 70，可分開調整', () => {
-  expect(getSettings()).toEqual({ music: { on: true, volume: 70 }, sfx: { on: true, volume: 70 } })
-  setChannel('music', { on: false })
-  expect(toGain(getSettings().music)).toBe(0)
-  expect(toGain(getSettings().sfx)).toBeCloseTo(0.49)
-})
-
-test('樂曲每小節拍數正確', () => {
-  expect(SONG.every((b) => b.melody.length === STEPS_PER_BAR)).toBe(true)
 })
