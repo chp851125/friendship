@@ -49,7 +49,7 @@ export interface RoomInfo {
 }
 
 type GuestMessage = { t: 'join'; name: string } | { t: 'answer'; round: number; text: string }
-type HostMessage = { t: 'state'; you: string; room: RoomView } | { t: 'reject'; reason: RejectReason }
+type HostMessage = { t: 'state'; seq: number; you: string; room: RoomView } | { t: 'reject'; reason: RejectReason }
 
 function createStore(initial: SessionView) {
   let view = initial
@@ -72,6 +72,7 @@ const isMessage = (data: unknown): data is { t: unknown } =>
 
 export function hostRoom({ roomId, password, name }: RoomInfo, open: OpenTransport): Session {
   let state = createGame(name)
+  let seq = 0
   const store = createStore({ status: 'online', message: '', selfId: HOST_ID, room: toView(state) })
   const net = open(roomId, password)
   const send = (message: HostMessage, to: PeerId) => net.send(message, to)
@@ -79,9 +80,10 @@ export function hostRoom({ roomId, password, name }: RoomInfo, open: OpenTranspo
   function update(next: typeof state) {
     if (next === state) return
     state = next
+    seq++
     const room = toView(state)
     store.set({ room })
-    for (const { id } of state.players) if (id !== HOST_ID) send({ t: 'state', you: id, room }, id)
+    for (const { id } of state.players) if (id !== HOST_ID) send({ t: 'state', seq, you: id, room }, id)
   }
 
   net.onMessage((data, from) => {
@@ -90,7 +92,7 @@ export function hostRoom({ roomId, password, name }: RoomInfo, open: OpenTranspo
     const known = state.players.some((p) => p.id === from)
     if (msg.t === 'join') {
       if (typeof msg.name !== 'string' || !cleanLine(msg.name)) return
-      if (known) return send({ t: 'state', you: from, room: toView(state) }, from)
+      if (known) return send({ t: 'state', seq, you: from, room: toView(state) }, from)
       const reason = joinBlocked(state)
       if (reason) return send({ t: 'reject', reason }, from)
       update(addPlayer(state, from, msg.name))
@@ -123,6 +125,7 @@ export function joinRoom({ roomId, password, name }: RoomInfo, open: OpenTranspo
   const net = open(roomId, password)
   const peers = new Set<PeerId>()
   let host: PeerId | null = null
+  let lastSeq = -1
 
   const send = (message: GuestMessage, to: PeerId | PeerId[]) => net.send(message, to)
   const hello = (to: PeerId | PeerId[]) => send({ t: 'join', name }, to)
@@ -155,6 +158,9 @@ export function joinRoom({ roomId, password, name }: RoomInfo, open: OpenTranspo
     const msg = data as HostMessage
     if (msg.t === 'reject') end(REJECT_TEXT[msg.reason] ?? '無法加入這個房間')
     else if (msg.t === 'state') {
+      // 連續訊息可能不照順序到，舊快照直接丟掉
+      if (msg.seq < lastSeq) return
+      lastSeq = msg.seq
       host = from
       stopTimers()
       store.set({ status: 'online', selfId: msg.you, room: msg.room })
