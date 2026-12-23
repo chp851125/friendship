@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import type { Session, SessionView } from '../game/session'
-import { HOST_ID, MAX_PLAYERS, MIN_PLAYERS, type RoomView } from '../game/state'
+import { HOST_ID, MAX_PLAYERS, type RoomView } from '../game/state'
+import { SettingsSummary, Setup, type BankLoad } from './Setup'
 
 interface Props {
   session: Session
   view: SessionView
   room: RoomView
+  load: BankLoad
 }
 
 function Invite({ session }: { session: Session }) {
@@ -42,8 +44,7 @@ function Invite({ session }: { session: Session }) {
   )
 }
 
-export function Lobby({ session, view, room }: Props) {
-  const enough = room.players.length >= MIN_PLAYERS
+export function Lobby({ session, view, room, load }: Props) {
   return (
     <main className="page">
       <Invite session={session} />
@@ -62,13 +63,14 @@ export function Lobby({ session, view, room }: Props) {
         </ul>
       </section>
       {session.isHost ? (
-        <button className="btn yellow" disabled={!enough} onClick={() => session.act({ type: 'start' })}>
-          {enough ? '開始' : `至少 ${MIN_PLAYERS} 人才能開始`}
-        </button>
+        <Setup session={session} room={room} load={load} />
       ) : (
-        <p className="card notice" role="status">
-          等房主開始遊戲
-        </p>
+        <>
+          <SettingsSummary settings={room.settings} />
+          <p className="card notice" role="status">
+            等房主開始遊戲
+          </p>
+        </>
       )}
       <button className="btn" onClick={session.leave}>
         離開房間

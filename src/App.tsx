@@ -1,14 +1,30 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { loadBanks, type Bank } from './game/banks'
 import { hostRoom, joinRoom, type RoomInfo, type Session } from './game/session'
 import { cleanRoomId } from './game/text'
 import { openTrystero } from './net/trystero'
 import { Home, type Draft, type Mode } from './screens/Home'
 import { Lobby } from './screens/Lobby'
+import { Answer, Reveal } from './screens/Play'
+import type { BankLoad } from './screens/Setup'
 import { Scene } from './ui/Scene'
 
 function initialDraft(): Draft {
   const roomId = cleanRoomId(location.hash.slice(1))
   return { mode: roomId ? 'join' : null, roomId, password: '', name: '' }
+}
+
+function useBanks(enabled: boolean): BankLoad {
+  const [banks, setBanks] = useState<Bank[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  const retry = useCallback(() => {
+    setFailed(false)
+    loadBanks().then(setBanks, () => setFailed(true))
+  }, [])
+  useEffect(() => {
+    if (enabled) retry()
+  }, [enabled, retry])
+  return { banks, failed, retry }
 }
 
 const noSubscribe = () => () => {}
@@ -18,6 +34,8 @@ export function App() {
   const [draft, setDraft] = useState(initialDraft)
   const [session, setSession] = useState<Session | null>(null)
   const view = useSyncExternalStore(session?.subscribe ?? noSubscribe, session?.getView ?? noView)
+
+  const load = useBanks(session?.isHost ?? false)
 
   useEffect(() => {
     if (!session) return
@@ -46,12 +64,16 @@ export function App() {
           </section>
         </main>
       ) : view.room.phase === 'lobby' ? (
-        <Lobby session={session} view={view} room={view.room} />
+        <Lobby session={session} view={view} room={view.room} load={load} />
+      ) : view.room.phase === 'answer' ? (
+        <Answer key={view.room.round} session={session} view={view} room={view.room} />
+      ) : view.room.phase === 'reveal' ? (
+        <Reveal session={session} view={view} room={view.room} />
       ) : (
         <main className="page">
           <section className="card">
-            <h2>準備出題</h2>
-            <p>遊戲畫面會在下一步完成。</p>
+            <h2>這一局結束了</h2>
+            <p>共 {view.room.history.length} 回合。</p>
           </section>
         </main>
       )}

@@ -24,3 +24,12 @@ export function filterByTags(banks: Bank[], tags: string[]): Bank[] {
 export function mergeQuestions(banks: Bank[], ids: string[]): string[] {
   return [...new Set(banks.filter((b) => ids.includes(b.id)).flatMap((b) => b.questions))]
 }
+
+export function shuffle<T>(list: T[]): T[] {
+  const out = [...list]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}

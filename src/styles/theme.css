@@ -297,6 +297,157 @@ input {
   background: var(--white);
 }
 
+/* 房主設定 */
+.modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.modes small {
+  display: block;
+  font-weight: 400;
+}
+
+.banks {
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+}
+
+.banks li + li {
+  border-top: 2px solid var(--ink);
+}
+
+.check {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 48px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--ink);
+}
+
+.check small {
+  display: block;
+}
+
+/* 作答與揭曉 */
+.question {
+  text-align: center;
+}
+
+.question h1 {
+  font-size: 1.6rem;
+  font-weight: 900;
+  line-height: 1.35;
+}
+
+.player.done {
+  background: var(--teal);
+}
+
+.slips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 14px;
+  perspective: 900px;
+}
+
+.slip {
+  --tilt: -1.6deg;
+  display: grid;
+  gap: 4px;
+  align-content: center;
+  min-height: 92px;
+  padding: 12px;
+  text-align: center;
+  background: var(--white);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 var(--ink);
+  transform: rotate(var(--tilt));
+  animation: flip 0.6s ease-out backwards;
+}
+
+.slip:nth-child(3n + 2) {
+  --tilt: 1.8deg;
+}
+
+.slip:nth-child(3n) {
+  --tilt: 0.8deg;
+}
+
+.slip strong {
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1.35;
+}
+
+@keyframes flip {
+  from {
+    transform: rotateY(-180deg) rotate(0);
+    color: transparent;
+    background: var(--sea);
+  }
+  50% {
+    color: transparent;
+    background: var(--sea);
+  }
+  51% {
+    color: inherit;
+    background: var(--white);
+  }
+}
+
+.stamp {
+  justify-self: center;
+  padding: 4px 24px;
+  font-size: 1.75rem;
+  font-weight: 900;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 var(--ink);
+  transform: rotate(-3deg);
+}
+
+.stamp.yes {
+  background: var(--yellow);
+}
+
+.stamp.no {
+  background: var(--white);
+}
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti i {
+  position: absolute;
+  top: -20px;
+  width: 11px;
+  height: 16px;
+  border: 1.5px solid var(--ink);
+  animation: fall 2s ease-in forwards;
+}
+
+@keyframes fall {
+  to {
+    transform: translate(24px, 105vh) rotate(620deg);
+  }
+}
+
 /* 剪紙海面 */
 .scene {
   position: fixed;
@@ -350,5 +501,9 @@ input {
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+
+  .confetti {
+    display: none;
   }
 }
