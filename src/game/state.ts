@@ -45,6 +45,8 @@ export type Action =
   | { type: 'start'; questions: string[] }
   | { type: 'judge'; agreed: boolean }
   | { type: 'next' }
+  | { type: 'end' }
+  | { type: 'restart' }
 
 /** 廣播給所有人的快照；作答期間只含「誰已送出」 */
 export interface RoomView {
@@ -133,6 +135,11 @@ export function reduce(state: GameState, action: Action): GameState {
       if (done) return { ...state, phase: 'results' }
       return { ...state, phase: 'answer', round: state.round + 1, answers: {} }
     }
+    case 'end':
+      return state.phase === 'answer' || state.phase === 'reveal' ? { ...state, phase: 'results' } : state
+    case 'restart':
+      if (state.phase !== 'results') return state
+      return { ...state, phase: 'lobby', deck: [], round: 0, answers: {}, history: [] }
   }
 }
 

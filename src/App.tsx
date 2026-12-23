@@ -6,6 +6,7 @@ import { openTrystero } from './net/trystero'
 import { Home, type Draft, type Mode } from './screens/Home'
 import { Lobby } from './screens/Lobby'
 import { Answer, Reveal } from './screens/Play'
+import { Results } from './screens/Results'
 import type { BankLoad } from './screens/Setup'
 import { Scene } from './ui/Scene'
 
@@ -70,12 +71,7 @@ export function App() {
       ) : view.room.phase === 'reveal' ? (
         <Reveal session={session} view={view} room={view.room} />
       ) : (
-        <main className="page">
-          <section className="card">
-            <h2>這一局結束了</h2>
-            <p>共 {view.room.history.length} 回合。</p>
-          </section>
-        </main>
+        <Results session={session} room={view.room} />
       )}
     </>
   )
