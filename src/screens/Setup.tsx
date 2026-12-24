@@ -18,8 +18,11 @@ export const MODES = {
 
 const MODE_IDS = ['A', 'B', 'C'] as const
 
+const NAMES_SHOWN = 6
+
 export function SettingsSummary({ settings }: { settings: Settings }) {
   const { mode, count, bankNames, questionCount } = settings
+  const names = bankNames.slice(0, NAMES_SHOWN).join('、') + (bankNames.length > NAMES_SHOWN ? ` 等 ${bankNames.length} 個` : '')
   return (
     <section className="card summary">
       <h2 className="head yellow">房主正在準備</h2>
@@ -29,7 +32,7 @@ export function SettingsSummary({ settings }: { settings: Settings }) {
         {MODES[mode].text}
       </p>
       {mode === 'B' && <p>這局玩 {Math.min(count, questionCount)} 題</p>}
-      <p>{bankNames.length ? `題庫：${bankNames.join('、')}（共 ${questionCount} 題）` : '還沒選題庫'}</p>
+      <p>{bankNames.length ? `題庫：${names}（共 ${questionCount} 題）` : '還沒選題庫'}</p>
       <p className="notice" role="status">
         等房主開始遊戲
       </p>
