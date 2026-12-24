@@ -13,7 +13,7 @@ export async function loadBanks(): Promise<Bank[]> {
   return data.banks
 }
 
-const CATEGORIES = ['通用', '專屬']
+const CATEGORIES = ['通用', '知識', '專屬']
 
 /** 第一個標籤就是分類；固定分類排前面，沒有標籤的歸到「通用」 */
 export function groupByCategory(banks: Bank[]): { category: string; banks: Bank[] }[] {
